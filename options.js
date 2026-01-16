@@ -1,21 +1,46 @@
 // Firefox/Chrome compatibility
 const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
 
+// Tab switching
+document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        const targetTab = tab.dataset.tab;
+        
+        // Update active tab button
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        
+        // Update active content
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        document.getElementById(`${targetTab}-tab`).classList.add('active');
+    });
+});
+
 // Load saved settings
 document.addEventListener('DOMContentLoaded', async () => {
     const settings = await browserAPI.storage.sync.get([
         'jiraDomain',
+        'jiraUserId',
         'jiraEmail',
         'jiraToken',
         'jiraProject',
-        'jiraIssueType'
+        'jiraIssueType',
+        'primaryColor',
+        'accentColor'
     ]);
 
     if (settings.jiraDomain) document.getElementById('jiraDomain').value = settings.jiraDomain;
+    if (settings.jiraUserId) document.getElementById('jiraUserId').value = settings.jiraUserId;
     if (settings.jiraEmail) document.getElementById('jiraEmail').value = settings.jiraEmail;
     if (settings.jiraToken) document.getElementById('jiraToken').value = settings.jiraToken;
     if (settings.jiraProject) document.getElementById('jiraProject').value = settings.jiraProject;
     if (settings.jiraIssueType) document.getElementById('jiraIssueType').value = settings.jiraIssueType;
+    
+    // Load appearance settings
+    const primaryColor = settings.primaryColor || '#a855f7';
+    const accentColor = settings.accentColor || '#14b8a6';
+    document.getElementById('primaryColor').value = primaryColor;
+    document.getElementById('accentColor').value = accentColor;
 });
 
 // Save settings
@@ -24,6 +49,7 @@ document.getElementById('settingsForm').addEventListener('submit', async (e) => 
     
     const settings = {
         jiraDomain: document.getElementById('jiraDomain').value.trim(),
+        jiraUserId: document.getElementById('jiraUserId').value.trim(),
         jiraEmail: document.getElementById('jiraEmail').value.trim(),
         jiraToken: document.getElementById('jiraToken').value.trim(),
         jiraProject: document.getElementById('jiraProject').value.trim(),
@@ -153,3 +179,37 @@ function showStatus(elementId, message, type) {
         }, 5000);
     }
 }
+
+// Handle appearance settings
+document.getElementById('appearanceForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const appearance = {
+        primaryColor: document.getElementById('primaryColor').value,
+        accentColor: document.getElementById('accentColor').value
+    };
+
+    try {
+        await browserAPI.storage.sync.set(appearance);
+        showStatus('appearanceStatus', 'Appearance saved! Refresh any open LaunchTab pages to see changes.', 'success');
+    } catch (error) {
+        showStatus('appearanceStatus', 'Error saving appearance: ' + error.message, 'error');
+    }
+});
+
+document.getElementById('resetColorsBtn').addEventListener('click', async () => {
+    const defaults = {
+        primaryColor: '#a855f7',
+        accentColor: '#14b8a6'
+    };
+    
+    document.getElementById('primaryColor').value = defaults.primaryColor;
+    document.getElementById('accentColor').value = defaults.accentColor;
+    
+    try {
+        await browserAPI.storage.sync.set(defaults);
+        showStatus('appearanceStatus', 'Colors reset to default! Refresh any open LaunchTab pages to see changes.', 'success');
+    } catch (error) {
+        showStatus('appearanceStatus', 'Error resetting colors: ' + error.message, 'error');
+    }
+});

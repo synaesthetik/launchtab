@@ -834,6 +834,131 @@ function initPriorities() {
     loadPriorities();
 }
 
+// Handle JIRA Link (reads from extension storage)
+async function initJiraLink() {
+    const jiraTicketsLink = document.getElementById('jiraTicketsLink');
+    const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
+
+    async function updateJiraLink() {
+        try {
+            const settings = await browserAPI.storage.sync.get(['jiraDomain', 'jiraUserId']);
+            const jiraDomain = settings.jiraDomain;
+            const jiraUserId = settings.jiraUserId;
+            
+            if (jiraDomain && jiraUserId) {
+                // Build JQL query using the user ID (not email)
+                const jql = encodeURIComponent(`assignee = "${jiraUserId}" AND resolution = Unresolved ORDER BY priority DESC, updated DESC`);
+                jiraTicketsLink.href = `https://${jiraDomain}/issues/?jql=${jql}`;
+                jiraTicketsLink.setAttribute('target', '_blank');
+                jiraTicketsLink.style.opacity = '1';
+                jiraTicketsLink.title = 'Open assigned JIRA tickets';
+                jiraTicketsLink.removeEventListener('click', preventNavigation);
+            } else {
+                jiraTicketsLink.href = '#';
+                jiraTicketsLink.removeAttribute('target');
+                jiraTicketsLink.style.opacity = '0.5';
+                jiraTicketsLink.title = 'Configure JIRA settings in extension options';
+                jiraTicketsLink.addEventListener('click', preventNavigation);
+            }
+        } catch (error) {
+            console.error('Error loading JIRA settings:', error);
+        }
+    }
+
+    function preventNavigation(e) {
+        e.preventDefault();
+        alert('Please configure your JIRA settings in the extension options first.');
+    }
+
+    // Update link on page load
+    await updateJiraLink();
+
+    // Listen for storage changes to update link in real-time
+    browserAPI.storage.onChanged.addListener((changes, area) => {
+        if (area === 'sync' && (changes.jiraDomain || changes.jiraUserId)) {
+            updateJiraLink();
+        }
+    });
+}
+
+// Handle Color Scheme (reads from extension storage)
+async function initColorScheme() {
+    const browserAPI = typeof browser !== 'undefined' ? browser : chrome;
+
+    // Default colors
+    const DEFAULT_PRIMARY = '#a855f7';
+    const DEFAULT_ACCENT = '#14b8a6';
+
+    // Helper function to generate color variations
+    function generateColorVariations(color) {
+        // Convert hex to RGB
+        const hex = color.replace('#', '');
+        const r = parseInt(hex.substring(0, 2), 16);
+        const g = parseInt(hex.substring(2, 4), 16);
+        const b = parseInt(hex.substring(4, 6), 16);
+
+        // Generate darker variation (multiply by 0.7)
+        const darkR = Math.round(r * 0.7);
+        const darkG = Math.round(g * 0.7);
+        const darkB = Math.round(b * 0.7);
+
+        // Generate lighter variation (interpolate with white by 30%)
+        const lightR = Math.round(r + (255 - r) * 0.3);
+        const lightG = Math.round(g + (255 - g) * 0.3);
+        const lightB = Math.round(b + (255 - b) * 0.3);
+
+        return {
+            base: color,
+            dark: `#${darkR.toString(16).padStart(2, '0')}${darkG.toString(16).padStart(2, '0')}${darkB.toString(16).padStart(2, '0')}`,
+            light: `#${lightR.toString(16).padStart(2, '0')}${lightG.toString(16).padStart(2, '0')}${lightB.toString(16).padStart(2, '0')}`
+        };
+    }
+
+    function applyColorScheme(primaryColor, accentColor) {
+        const root = document.documentElement;
+        const primary = generateColorVariations(primaryColor);
+        const accent = generateColorVariations(accentColor);
+
+        // Apply primary colors
+        root.style.setProperty('--primary', primary.base);
+        root.style.setProperty('--primary-dark', primary.dark);
+        root.style.setProperty('--primary-light', primary.light);
+
+        // Apply accent colors
+        root.style.setProperty('--teal', accent.base);
+        root.style.setProperty('--teal-dark', accent.dark);
+        root.style.setProperty('--teal-light', accent.light);
+
+        // Update gradients
+        root.style.setProperty('--gradient-primary', `linear-gradient(135deg, ${primary.base} 0%, ${primary.dark} 100%)`);
+        root.style.setProperty('--gradient-teal', `linear-gradient(135deg, ${accent.base} 0%, ${accent.dark} 100%)`);
+        root.style.setProperty('--gradient-secondary', `linear-gradient(135deg, ${primary.dark} 0%, ${primary.base} 50%, ${accent.base} 100%)`);
+    }
+
+    async function loadColorScheme() {
+        try {
+            const settings = await browserAPI.storage.sync.get(['primaryColor', 'accentColor']);
+            const primaryColor = settings.primaryColor || DEFAULT_PRIMARY;
+            const accentColor = settings.accentColor || DEFAULT_ACCENT;
+
+            applyColorScheme(primaryColor, accentColor);
+        } catch (error) {
+            console.error('Error loading color scheme:', error);
+            applyColorScheme(DEFAULT_PRIMARY, DEFAULT_ACCENT);
+        }
+    }
+
+    // Load colors on page load
+    await loadColorScheme();
+
+    // Listen for storage changes to update colors in real-time
+    browserAPI.storage.onChanged.addListener((changes, area) => {
+        if (area === 'sync' && (changes.primaryColor || changes.accentColor)) {
+            loadColorScheme();
+        }
+    });
+}
+
 // Define quick ticket creation handler as a function to call after jira-api.js loads
 function initQuickTicketForm() {
     const quickTicketForm = document.getElementById('quickTicketForm');
@@ -977,6 +1102,8 @@ function initWizardEventListeners() {
 document.addEventListener('DOMContentLoaded', () => {
     initLandingPage();
     initPriorities();
+    initJiraLink();
+    initColorScheme();
     initQuickTicketForm();
     initWizardEventListeners();
     

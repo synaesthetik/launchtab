@@ -144,18 +144,80 @@
             padding-top: 2rem;
             border-top: 1px solid var(--border);
         }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0;
+        }
+
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: -2px;
+        }
+
+        .nav-tab:hover {
+            color: var(--text);
+            border-bottom-color: var(--text-secondary);
+        }
+
+        .nav-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .page-title {
+            margin-bottom: 2rem;
+        }
+
+        .page-title h1 {
+            margin-bottom: 0.5rem;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>⚙️ JIRA Configuration</h1>
-        <p class="subtitle">Configure your JIRA credentials to create tickets directly from the planner.</p>
+        <div class="page-title">
+            <h1>⚙️ LaunchTab Settings</h1>
+            <p class="subtitle">Configure your LaunchTab experience</p>
+        </div>
 
-        <form id="settingsForm">
+        <div class="nav-tabs">
+            <button class="nav-tab active" data-tab="jira">🎫 Configure JIRA</button>
+            <button class="nav-tab" data-tab="appearance">🎨 Appearance</button>
+        </div>
+
+        <!-- JIRA Configuration Tab -->
+        <div id="jira-tab" class="tab-content active">
+            <form id="settingsForm">
             <div class="form-group">
                 <label for="jiraDomain">JIRA Domain</label>
                 <input type="text" id="jiraDomain" placeholder="yourcompany.atlassian.net" required>
                 <p class="help-text">Your Atlassian domain (without https://)</p>
+            </div>
+
+            <div class="form-group">
+                <label for="jiraUserId">Your JIRA User ID</label>
+                <input type="text" id="jiraUserId" placeholder="557058:12345678-1234-1234-1234-123456789abc" required>
+                <p class="help-text">Your JIRA account ID (find it in your JIRA profile URL or use JIRA API)</p>
             </div>
 
             <div class="form-group">
@@ -194,6 +256,29 @@
             <h3>Test Connection</h3>
             <button type="button" class="btn" id="testBtn" style="margin-top: 1rem;">Test JIRA Connection</button>
             <div id="testStatus" class="status"></div>
+        </div>
+        </div>
+
+        <!-- Appearance Tab -->
+        <div id="appearance-tab" class="tab-content">
+            <form id="appearanceForm">
+                <div class="form-group">
+                    <label for="primaryColor">Primary Color</label>
+                    <input type="color" id="primaryColor" value="#a855f7" style="width: 100px; height: 50px; cursor: pointer;">
+                    <p class="help-text">Main accent color used throughout the interface</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="accentColor">Accent Color</label>
+                    <input type="color" id="accentColor" value="#14b8a6" style="width: 100px; height: 50px; cursor: pointer;">
+                    <p class="help-text">Secondary accent color for highlights and emphasis</p>
+                </div>
+
+                <button type="submit" class="btn">Save Appearance</button>
+                <button type="button" class="btn" id="resetColorsBtn" style="margin-left: 1rem; background: linear-gradient(135deg, #404040 0%, #252525 100%);">Reset to Default</button>
+                
+                <div id="appearanceStatus" class="status"></div>
+            </form>
         </div>
     </div>
 
